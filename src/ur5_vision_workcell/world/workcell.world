@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Classic world：地面 + 太阳 + 物理参数 + gazebo_ros_state 插件。
+  gazebo_ros_state 提供 /get_entity_state 与 /set_entity_state 服务：
+    - get_entity_state：读物体 GT 位姿（W10 成功判定、W11 误差评估）
+    - set_entity_state：随机摆放物体（W10）
+  注意服务命名空间：launch 后用 `ros2 service list | grep entity_state` 确认；
+  若服务在 /gazebo/... 下，给节点参数 -p gazebo_ns:=/gazebo 即可，无需改代码。
+-->
+<sdf version="1.6">
+  <world name="workcell">
+
+    <physics name="default_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <max_iterations>50</max_iterations>
+    </physics>
+    <gravity>0 0 -9.8</gravity>
+
+    <!-- 6GB 内存技巧：关阴影 -->
+    <scene>
+      <shadows>false</shadows>
+    </scene>
+
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
+    <plugin name="gazebo_ros_factory" filename="libgazebo_ros_factory.so"/>
+
+  </world>
+</sdf>

@@ -6,3 +6,7 @@ __pycache__/
 .venv/
 *.onnx
 *.pth
+
+# 外部依赖
+src/Universal_Robots_ROS2_Driver/
+src/pymoveit2/

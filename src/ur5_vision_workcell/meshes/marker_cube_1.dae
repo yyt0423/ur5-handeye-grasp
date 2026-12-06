@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <contributor><authoring_tool>ur5_vision_workcell/gen_assets.py</authoring_tool></contributor>
+    <unit name="meter" meter="1"/>
+    <up_axis>z_up</up_axis>
+  </asset>
+  <library_images>
+    <image id="tex_img" name="tex_img"><init_from>marker_1.png</init_from></image>
+  </library_images>
+  <library_effects>
+    <effect id="fx_tex">
+      <profile_COMMON>
+        <newparam sid="tex_sampler"><sampler2D><source>tex_img</source></sampler2D></newparam>
+        <technique sid="common">
+          <lambert>
+            <diffuse><texture texture="tex_sampler" texcoord="CHANNEL0"/></diffuse>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="fx_gray">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert><diffuse><color>0.55 0.55 0.55 1</color></diffuse></lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_materials>
+    <material id="mat_tex" name="mat_tex"><instance_effect url="#fx_tex"/></material>
+    <material id="mat_gray" name="mat_gray"><instance_effect url="#fx_gray"/></material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="box_geo" name="box">
+      <mesh>
+        <source id="box_pos">
+          <float_array id="box_pos_arr" count="36">-0.03000 -0.03000 -0.03000 0.03000 -0.03000 -0.03000 0.03000 0.03000 -0.03000 -0.03000 0.03000 -0.03000 -0.03000 -0.03000 0.03000 0.03000 -0.03000 0.03000 0.03000 0.03000 0.03000 -0.03000 0.03000 0.03000 -0.03000 -0.03000 0.03000 0.03000 -0.03000 0.03000 0.03000 0.03000 0.03000 -0.03000 0.03000 0.03000</float_array>
+          <technique_common>
+            <accessor source="#box_pos_arr" count="12" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="box_uv">
+          <float_array id="box_uv_arr" count="24">0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000 1.0000 1.0000 1.0000 0.0000 0.0000 0.0000</float_array>
+          <technique_common>
+            <accessor source="#box_uv_arr" count="12" stride="2">
+              <param name="S" type="float"/><param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="box_vtx"><input semantic="POSITION" source="#box_pos"/></vertices>
+        <triangles material="mat_tex_sym" count="2">
+          <input semantic="VERTEX" source="#box_vtx" offset="0"/>
+          <input semantic="TEXCOORD" source="#box_uv" offset="1" set="0"/>
+          <p>8 8 9 9 10 10 8 8 10 10 11 11</p>
+        </triangles>
+        <triangles material="mat_gray_sym" count="10">
+          <input semantic="VERTEX" source="#box_vtx" offset="0"/>
+          <input semantic="TEXCOORD" source="#box_uv" offset="1" set="0"/>
+          <p>0 0 2 2 1 1 0 0 3 3 2 2 1 1 2 2 6 6 1 1 6 6 5 5 0 0 7 7 3 3 0 0 4 4 7 7 3 3 6 6 2 2 3 3 7 7 6 6 0 0 1 1 5 5 0 0 5 5 4 4</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="node" name="node">
+        <instance_geometry url="#box_geo">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="mat_tex_sym" target="#mat_tex">
+                <bind_vertex_input semantic="CHANNEL0" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="mat_gray_sym" target="#mat_gray"/>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#Scene"/></scene>
+</COLLADA>

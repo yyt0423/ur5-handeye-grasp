@@ -1,0 +1,207 @@
+<?xml version="1.0"?>
+<!--
+  工作台 + 相机三脚架（eye-to-hand：相机固定 world）+ 静态 ChArUco 板 + 法兰标定板 + 吸盘。
+
+  坐标约定（世界系 = world link，z 向上）：
+    - 桌面：box 1.0 x 0.7 x 0.76，中心 (0.65, 0, 0.38) → 台面 z=0.76
+    - 机器人安装板 (0.35, 0, 0.77)，UR5 base_link 落在 (0.35, 0, 0.78)
+      —— 通过 ur.urdf.xacro 的 parent 参数 = robot_mount_link 实现
+    - 抓取作业区：x∈[0.70,0.95], y∈[-0.10,0.10]
+    - 相机 link：(0.95, 0.55, 1.2)，rpy=(0, 0.62, -1.75)（朝桌心俯视约 35°）
+      → 在 base 系里约 (0.60, 0.55, 0.42)；HFOV 0.873rad(50°)，640x480@15Hz
+    - 静态 ChArUco 板：(0.80, 0.18, 0.763) 平放朝上（W5 静态检测用）
+    - 法兰标定板：装在 tool0 的 -z 侧（板面法向 = tool0 的 -z），
+      这样抓取时（tool 朝下）板面朝上，不会被物体挡住
+    - 吸盘：tool0 +z 方向，尖端在 tool0 + 0.025 m
+
+  若图像方向不对/重投影误差大 → 见操作手册「相机朝向速查」。
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <material name="mat_gray"><color rgba="0.55 0.55 0.55 1"/></material>
+  <material name="mat_dark"><color rgba="0.2 0.2 0.2 1"/></material>
+
+  <!-- ================= 工作台 ================= -->
+  <link name="world"/>
+
+  <link name="table_link">
+    <inertial>
+      <mass value="30"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="3.8" iyy="3.4" izz="1.5" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><box size="1.0 0.7 0.76"/></geometry>
+      <material name="mat_gray"/>
+    </visual>
+    <collision>
+      <geometry><box size="1.0 0.7 0.76"/></geometry>
+    </collision>
+  </link>
+  <joint name="table_joint" type="fixed">
+    <parent link="world"/><child link="table_link"/>
+    <origin xyz="0.65 0 0.38" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= 机器人安装板 ================= -->
+  <link name="robot_mount_link">
+    <inertial>
+      <mass value="5"/>
+      <inertia ixx="0.023" iyy="0.023" izz="0.025" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.3 0.3 0.02"/></geometry>
+      <material name="mat_dark"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.3 0.3 0.02"/></geometry>
+    </collision>
+  </link>
+  <joint name="mount_joint" type="fixed">
+    <parent link="world"/><child link="robot_mount_link"/>
+    <origin xyz="0.35 0 0.77" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= 相机三脚架立杆（装饰） ================= -->
+  <link name="tripod_pole_link">
+    <inertial>
+      <mass value="2"/>
+      <inertia ixx="0.24" iyy="0.24" izz="0.004" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.05 0.05 1.2"/></geometry>
+      <material name="mat_dark"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.05 0.05 1.2"/></geometry>
+    </collision>
+  </link>
+  <joint name="tripod_joint" type="fixed">
+    <parent link="world"/><child link="tripod_pole_link"/>
+    <origin xyz="0.95 0.62 0.6" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= 相机（eye-to-hand，固定世界） ================= -->
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.5"/>
+      <inertia ixx="0.002" iyy="0.002" izz="0.002" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.06 0.06 0.06"/></geometry>
+      <material name="mat_dark"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.06 0.06 0.06"/></geometry>
+    </collision>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="world"/><child link="camera_link"/>
+    <origin xyz="0.95 0.55 1.2" rpy="0 0.62 -1.75"/>
+  </joint>
+
+  <!-- 光学帧：ROS 光学约定 z 前向 / x 右 / y 下（PnP 输出直接在此帧） -->
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+
+  <gazebo reference="camera_link">
+    <sensor name="workcell_camera" type="depth">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <visualize>false</visualize>
+      <camera>
+        <horizontal_fov>0.873</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>10.0</far></clip>
+        <depth_camera><output>points</output></depth_camera>
+      </camera>
+      <plugin name="workcell_camera_ros" filename="libgazebo_ros_camera.so">
+        <camera_name>camera</camera_name>
+        <frame_name>camera_optical_frame</frame_name>
+        <min_depth>0.05</min_depth>
+        <max_depth>10.0</max_depth>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- ================= 静态 ChArUco 板（W5 静态检测用） ================= -->
+  <link name="static_board_link">
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.001" iyy="0.001" izz="0.0002" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="package://ur5_vision_workcell/meshes/board.dae"/></geometry>
+    </visual>
+    <!-- 无 collision：静态薄板不参与物理，避免挡住机械臂 -->
+  </link>
+  <joint name="static_board_joint" type="fixed">
+    <parent link="world"/><child link="static_board_link"/>
+    <origin xyz="0.80 0.18 0.763" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= 法兰标定板（W6-W7 手眼标定 target） ================= -->
+  <!-- 板面法向 = tool0 的 -z；装在 -z 侧保证抓取时板面朝上 -->
+  <link name="calib_board_link">
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="0.0003" iyy="0.0003" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.03 0.03 0.10"/></geometry>   <!-- 支架 -->
+      <origin xyz="0 0 -0.05"/>
+      <material name="mat_dark"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://ur5_vision_workcell/meshes/board.dae"/></geometry>
+      <origin xyz="0 0 -0.1265"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.03 0.03 0.10"/></geometry>
+      <origin xyz="0 0 -0.05"/>
+    </collision>
+  </link>
+  <joint name="calib_board_joint" type="fixed">
+    <parent link="tool0"/><child link="calib_board_link"/>
+    <origin xyz="0 0 -0.1265" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= 吸盘（W9 pick） ================= -->
+  <link name="suction_cup">
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><cylinder radius="0.008" length="0.02"/></geometry>  <!-- 连接杆 -->
+      <origin xyz="0 0 0.01"/>
+      <material name="mat_gray"/>
+    </visual>
+    <visual>
+      <geometry><cylinder radius="0.02" length="0.035"/></geometry>  <!-- 吸盘体 -->
+      <origin xyz="0 0 0.0375"/>
+      <material name="mat_dark"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.02" length="0.035"/></geometry>
+      <origin xyz="0 0 0.0375"/>
+    </collision>
+  </link>
+  <joint name="suction_joint" type="fixed">
+    <parent link="tool0"/><child link="suction_cup"/>
+    <origin xyz="0 0 0.005" rpy="0 0 0"/>
+  </joint>
+
+  <gazebo reference="suction_cup">
+    <plugin name="vacuum_gripper" filename="libgazebo_ros_vacuum_gripper.so">
+      <namespace>/suction</namespace>
+    </plugin>
+  </gazebo>
+
+  <!-- 台面材质（Gazebo 内置材质脚本） -->
+  <gazebo reference="table_link"><material>Gazebo/Wood</material></gazebo>
+
+</robot>

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+  顶层机器人描述：UR5 + 工作台 + 相机(eye-to-hand) + 标定板 + 吸盘，一体 spawn。
+  所有 xacro 参数由 launch 文件以命令行参数形式传入（命令行参数优先级最高，
+  与 humble 分支 ur.urdf.xacro 的 arg 名对齐即可；见 操作手册 附录A 参数对照表）。
+-->
+<robot name="ur5" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- 官方 UR 描述（含 ur_macro 实例化 + ros2_control 块） -->
+  <xacro:include filename="$(find ur_description)/urdf/ur.urdf.xacro"/>
+
+  <!-- 工作台 / 相机 / 标定板 / 吸盘 -->
+  <xacro:include filename="$(find ur5_vision_workcell)/urdf/workcell_parts.xacro"/>
+
+  <!-- gazebo_ros2_control：控制器参数在 ur5_vision_grasp/config/controllers.yaml -->
+  <gazebo>
+    <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+      <parameters>$(find ur5_vision_grasp)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>
