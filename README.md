@@ -60,7 +60,7 @@ K --> I
 ```bash 
 git clone https://github.com/yyt0423/ur5-handeye-grasp.git 
 cd ur5-handeye-grasp 
-python3 src/ur5_vision_workcell/scripts/gen_asset.py
+python3 src/ur5_vision_workcell/scripts/gen_assets.py
 colcon build --symlink-install
 source install/setup.bash
 python3 scripts/env_check.py 
