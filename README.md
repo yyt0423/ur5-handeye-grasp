@@ -2,7 +2,7 @@
 
 > ChArUco 手眼标定 + 点云 6D 位姿估计 + MoveIt2 运动规划 + LeRobot ACT 模仿学习，基于 ROS 2 Humble / Gazebo 仿真。
 
-![demo](docs/assets/demo.gif)
+>!-- ![demo](docs/assets/demo.gif) -->
 
 ## 核心指标 / Key Metrics
 
