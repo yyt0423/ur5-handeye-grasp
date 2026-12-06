@@ -17,7 +17,7 @@
 
 ## 系统架构 / Architecture
 
-```mermaind
+```mermaid
 flowchart LR
 A[Gazebo 仿真] --> B[RGB-D 相机]
 B --> C[ChArUco 检测]
@@ -51,7 +51,7 @@ K --> I
 ## 环境 / Requirements
 
 - Ubuntu 22.04 / ROS 2 Humble
-- Gazebo Fortress
+- Gazebo Classic 11
 - Python 3.10
 - MoveIt2 / OpenCV / Open3D
 
@@ -60,10 +60,14 @@ K --> I
 ```bash 
 git clone https://github.com/yyt0423/ur5-handeye-grasp.git 
 cd ur5-handeye-grasp 
-bash setup.sh 
-ros2 launch ur5_handeye demo.launch.py 
+python3 src/ur5_vision_workcell/scripts/gen_asset.py
+colcon build --symlink-install
+source install/setup.bash
+python3 scripts/env_check.py 
 
 ```
+## 开发日志
+逐周记录（踩坑过程）：[docs/progress.md](docs/progress.md)
 ## License
 
 MIT
