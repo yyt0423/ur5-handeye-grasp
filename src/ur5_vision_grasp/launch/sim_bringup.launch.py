@@ -12,8 +12,9 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import IncludeLaunchDescription,RegisterEventHandler,TimerAction
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -32,34 +33,10 @@ def generate_launch_description():
 
     workcell_share = get_package_share_directory("ur5_vision_workcell")
     grasp_share = get_package_share_directory("ur5_vision_grasp")
-    ur_share = get_package_share_directory("ur_description")
 
-    # ---- xacro 参数（对齐 humble 分支 ur.urdf.xacro 的 arg 名）----
-    # 传的是"超集"：某版本里没有的参数会被忽略；若 xacro 报 unknown arg，
-    # 打开 src/Universal_Robots_ROS2_Driver/ur_description/urdf/ur.urdf.xacro
-    # 对照下面字典的键名（见操作手册 附录A）。
-    mappings = {
-        "name": "ur5",
-        "tf_prefix": "",
-        "parent": "robot_mount_link",           # 把 UR5 base_link 装到安装板上
-        "ur_type": "ur5",
-        "joint_limits_parameters_file": os.path.join(ur_share, "config", "ur5", "joint_limits.yaml"),
-        "kinematics_parameters_file": os.path.join(ur_share, "config", "ur5", "default_kinematics.yaml"),
-        "physical_parameters_file": os.path.join(ur_share, "config", "physical_parameters.yaml"),
-        "visual_parameters_file": os.path.join(ur_share, "config", "visual_parameters.yaml"),
-        "safety_limits": "false",
-        "safety_position_margin": "0.15",
-        "safety_k_position": "20",
-        "safety_k_velocity": "40",
-        "safety_controller": "false",
-        "use_sim": "true",
-        "use_fake_hardware": "false",
-        "fake_sensor_commands": "false",
-        "sim_gazebo": "true",
-        "sim_ignition": "false",
-        "generate_initial_positions_file": "false",
-        "initial_positions_file": os.path.join(grasp_share, "config", "initial_positions.yaml"),
-    }
+    mappings = {}
+
+
 
     xacro_path = os.path.join(workcell_share, "urdf", "ur5_workcell.urdf.xacro")
     robot_description = {
@@ -125,19 +102,28 @@ def generate_launch_description():
         package="rviz2",
         executable="rviz2",
         arguments=["-d", os.path.join(grasp_share, "rviz", "ur5.rviz")],
-        parameters=[{"use_sim_time": True}],
+        parameters=[moveit_config.to_dict(), {"use_sim_time": True}],
         condition=IfCondition(rviz),
         output="screen",
+    )
+    load_controllers = RegisterEventHandler(
+        OnProcessExit(
+            target_action=spawn_entity,
+            on_exit=[
+                spawner("joint_state_broadcaster"),
+                spawner("joint_trajectory_controller"),
+            ],
+        )
     )
 
     return LaunchDescription([
         gzserver,
         gzclient,
         robot_state_publisher,
-        TimerAction(period=4.0, actions=[spawn_entity]),
-        spawner("joint_state_broadcaster", 6.0),
-        spawner("joint_trajectory_controller", 7.0),
-        spawner("joint_group_position_controller", 7.0),
-        TimerAction(period=9.0, actions=[move_group]),
-        TimerAction(period=12.0, actions=[rviz_node]),
+        TimerAction(period=3.0, actions=[spawn_entity]),
+        load_controllers,
+        TimerAction(period=10.0, actions=[move_group]),
+        TimerAction(period=13.0, actions=[rviz_node]),
     ])
+
+    

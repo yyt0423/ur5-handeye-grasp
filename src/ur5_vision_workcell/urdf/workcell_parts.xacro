@@ -22,7 +22,7 @@
   <material name="mat_dark"><color rgba="0.2 0.2 0.2 1"/></material>
 
   <!-- ================= 工作台 ================= -->
-  <link name="world"/>
+  
 
   <link name="table_link">
     <inertial>
@@ -151,8 +151,8 @@
       <inertia ixx="0.0003" iyy="0.0003" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
     </inertial>
     <visual>
-      <geometry><box size="0.03 0.03 0.10"/></geometry>   <!-- 支架 -->
-      <origin xyz="0 0 -0.05"/>
+     <geometry><box size="0.03 0.03 0.1265"/></geometry>   <!-- 支架 -->
+      <origin xyz="0 0 -0.06325"/>
       <material name="mat_dark"/>
     </visual>
     <visual>
@@ -160,13 +160,13 @@
       <origin xyz="0 0 -0.1265"/>
     </visual>
     <collision>
-      <geometry><box size="0.03 0.03 0.10"/></geometry>
-      <origin xyz="0 0 -0.05"/>
+      <geometry><box size="0.03 0.03 0.1265"/></geometry>
+      <origin xyz="0 0 -0.06325"/>
     </collision>
   </link>
   <joint name="calib_board_joint" type="fixed">
     <parent link="tool0"/><child link="calib_board_link"/>
-    <origin xyz="0 0 -0.1265" rpy="0 0 0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
 
   <!-- ================= 吸盘（W9 pick） ================= -->
