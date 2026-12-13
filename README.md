@@ -36,7 +36,7 @@ K --> I
 ## 开发路线 / Roadmap
 
 - [x] W1 仓库 + 环境自检
-- [ ] W2 MoveIt -> Gazebo 跑通
+- [x] W2 MoveIt -> Gazebo 跑通
 - [ ] W3-W5 workcell / 相机 / ChArUco 离线检测
 - [ ] W6 标定数据集 >= 15 组（含 depth 图）
 - [ ] W7 手眼标定 < 2cm
