@@ -27,6 +27,10 @@
 
     <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
     <plugin name="gazebo_ros_factory" filename="libgazebo_ros_factory.so"/>
-
+    <gui>
+    <camera name="user_camera">
+    <pose>2.2 -1.8 1.8 0 0.426 2.297</pose>
+    </camera>
+    </gui>
   </world>
 </sdf>
