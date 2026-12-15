@@ -12,7 +12,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription,RegisterEventHandler,TimerAction
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,RegisterEventHandler,TimerAction)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -30,7 +30,12 @@ JOINTS = [
 def generate_launch_description():
     gui = LaunchConfiguration("gui")
     rviz = LaunchConfiguration("rviz")
-
+    declared_arguments = [
+        DeclareLaunchArgument("gui", default_value="false",
+                              description="启动 gzclient 图形界面"),
+        DeclareLaunchArgument("rviz", default_value="true",
+                              description="启动 RViz2"),
+    ]
     workcell_share = get_package_share_directory("ur5_vision_workcell")
     grasp_share = get_package_share_directory("ur5_vision_grasp")
 
@@ -117,6 +122,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+       *declared_arguments,
         gzserver,
         gzclient,
         robot_state_publisher,
