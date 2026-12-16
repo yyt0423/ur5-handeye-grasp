@@ -9,7 +9,8 @@
     - 抓取作业区：x∈[0.70,0.95], y∈[-0.10,0.10]
     - 相机 link：(0.95, 0.55, 1.2)，rpy=(0, 0.62, -1.75)（朝桌心俯视约 35°）
       → 在 base 系里约 (0.60, 0.55, 0.42)；HFOV 0.873rad(50°)，640x480@15Hz
-    - 静态 ChArUco 板：(0.80, 0.18, 0.763) 平放朝上（W5 静态检测用）
+    - 静态 ChArUco 板：(0.78, 0.09, 0.763) 平放朝上（W5 静态检测用；
+      该位置是把整块 0.26m 板完整纳入相机视野后的实测值，W9 做抓取时可再挪开）
     - 法兰标定板：装在 tool0 的 -z 侧（板面法向 = tool0 的 -z），
       这样抓取时（tool 朝下）板面朝上，不会被物体挡住
     - 吸盘：tool0 +z 方向，尖端在 tool0 + 0.025 m
@@ -134,13 +135,14 @@
       <inertia ixx="0.001" iyy="0.001" izz="0.0002" ixy="0" ixz="0" iyz="0"/>
     </inertial>
     <visual>
-      <geometry><mesh filename="package://ur5_vision_workcell/meshes/board.dae"/></geometry>
+      <geometry><mesh filename="file://$(find ur5_vision_workcell)/meshes/board.obj"/></geometry>
+           
     </visual>
     <!-- 无 collision：静态薄板不参与物理，避免挡住机械臂 -->
   </link>
   <joint name="static_board_joint" type="fixed">
     <parent link="world"/><child link="static_board_link"/>
-    <origin xyz="0.80 0.18 0.763" rpy="0 0 0"/>
+    <origin xyz="0.78 0.09 0.763" rpy="0 0 0"/>
   </joint>
 
   <!-- ================= 法兰标定板（W6-W7 手眼标定 target） ================= -->
@@ -156,7 +158,7 @@
       <material name="mat_dark"/>
     </visual>
     <visual>
-      <geometry><mesh filename="package://ur5_vision_workcell/meshes/board.dae"/></geometry>
+      <geometry><mesh filename="file://$(find ur5_vision_workcell)/meshes/board.obj"/></geometry>
       <origin xyz="0 0 -0.1265"/>
     </visual>
     <collision>
@@ -203,5 +205,6 @@
 
   <!-- 台面材质（Gazebo 内置材质脚本） -->
   <gazebo reference="table_link"><material>Gazebo/Wood</material></gazebo>
+
 
 </robot>

@@ -28,9 +28,27 @@
     <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
     <plugin name="gazebo_ros_factory" filename="libgazebo_ros_factory.so"/>
     <gui>
-    <camera name="user_camera">
-    <pose>2.2 -1.8 1.8 0 0.426 2.297</pose>
-    </camera>
+      <camera name="user_camera">
+        <pose>2.2 -1.8 1.8 0 0.426 2.297</pose>
+      </camera>
     </gui>
+
+    <!-- 渲染引导相机：world 加载阶段就初始化渲染后端。
+         否则 3 秒后 spawn 的带贴图 mesh（board.dae）会因渲染未就绪而加载失败，
+         表现为板子在图像/GUI 里完全不可见，且不报任何错误。 -->
+    <model name="render_bootstrap">
+      <static>true</static>
+      <pose>0 0 3 0 0 0</pose>
+      <link name="link">
+        <sensor name="boot_cam" type="camera">
+          <always_on>false</always_on>
+          <update_rate>1</update_rate>
+          <camera>
+            <image><width>64</width><height>64</height></image>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+
   </world>
 </sdf>

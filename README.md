@@ -37,7 +37,8 @@ K --> I
 
 - [x] W1 仓库 + 环境自检
 - [x] W2 MoveIt -> Gazebo 跑通
-- [ ] W3-W5 workcell / 相机 / ChArUco 离线检测
+- [x] W3 workcell 细化 / 相机图像发布 10.6 Hz / ChArUco 离线检测 0.13 px
+- [ ] W4-W5 标定数据集准备 + 检测鲁棒性（多视角）
 - [ ] W6 标定数据集 >= 15 组（含 depth 图）
 - [ ] W7 手眼标定 < 2cm
 - [ ] W8 检测 -> 抓取位姿 -> 规划场景
