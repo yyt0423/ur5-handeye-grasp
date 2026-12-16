@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | W1 | 11.30-12.6 | 1：环境自检全绿（ROS 2 Humble + Gazebo 11.10.2 + MoveIt 2）；2：workcell 资产生成（8 个贴图/DAE）；3： 双包管线代码入库，colcon 10 包通过；4： pymoveit2 3.0.0 接口适配 | env_check 全绿；首个功能提交 17eed15 | W2：MoveIt → Gazebo 跑通 |
 | W2 | 12.7-12.13 | 1： 重写装配链：`ur5_workcell.urdf.xacro` 不再 include `ur.urdf.xacro`，改为直连 `ur_macro.xacro` 自行实例化 `ur_robot`，消除 launch 向 xacro 注入 9 个不存在键名（被静默忽略）的问题；2： 打通 MoveIt→Gazebo 执行链路：删除资源冲突的 `joint_group_position_controller` spawner，启动时序改为 `OnProcessExit(spawn_entity)` 后拉起两个控制器，消除控制器激活前的关节自由下落窗口；3： SRDF 碰撞矩阵补全至 29 条、修正 `calib_board_link` 支架侵入腕部的几何、RViz 改用官方 `view_robot.rviz` 模板 | MoveIt Plan→Execute 成功，`/joint_states` 由 home `[0,-1.57,0,-1.57,0,0]` 变为 `[-0.156,-1.832,1.525,3.449,0.156,0.000]`，`check_state_validity` 返回 `valid=True`（无接触对），RViz 与 Gazebo 姿态一致；commit 42667b1 | W3：workcell 细化 / 相机图像发布 / ChArUco 离线检测 |
-| W3 | 12.14-12.20 | | | |
+| W3 | 12.14-12.20 | 1： 补 `sim_bringup.launch.py` 三处 `DeclareLaunchArgument`，消除 `launch configuration 'rviz' does not exist` 闪退；2： `workcell.world` 固定 gzclient 机位、启动改 `gui:=false rviz:=false` 无界面取证（软渲染下 gzclient+rviz2 并发会让 WSLg 整体退出）；3： 标定板换 `board.obj`+`file://$(find ...)` 网格路径，静态板位姿调整使整板入画 | `/camera/image_raw` 稳定 10.6 Hz；`test_detect_charuco` 角点 16/16、重投影 0.130 px、`t(cam→board)` 与场景真值差 <1 cm；commit 见 W3 资源提交 | W4：标定数据集准备（多视角采样）|
 | W4 | 12.21-12.27 | | | |
 | W5 | 12.28-1.3 | | | |
 | W6 | 1.4-1.10 | | | |
@@ -57,3 +57,17 @@
 
 - 收获：机器人学里「零位」是一个必须显式确认的语义，不能默认等于「看起来正常站立的姿态」。判断姿态问题不要靠肉眼读图，要靠 `tf2_echo` 把位移量算出来，再用连杆长度去对——`0.817 = 0.425 + 0.39225` 这一个等式比任何截图都可靠。同理，`check_state_validity` 不套用 SRDF 的 `disable_collisions`，它报的接触对里既有真穿透也有已禁用的对儿，必须结合几何去分辨。
 
+
+### 003｜W3｜Gazebo 对自制包的 package:// 网格静默丢弃——板子不渲染，日志里一个字都没有
+
+- 现象：1：`/camera/image_raw` 稳定 10.6 Hz，但画面里只有木纹台面和右上角一小块白色，静态 ChArUco 板完全不见； 2：`gz model -i` 能列出 `static_board_link`，`tf2_echo` 读到板子位姿 `[0.800, 0.180, 0.763]` 与设计值一致； 3：日志按 `dae|mesh|texture|Err` 检索零命中。
+
+- 定位过程：1：把 visual 临时换成 `<box size="0.26 0.26 0.006"/>`，重启后白板精确落在预测像素——相机内外参、板子坐标、覆盖范围全部正确，问题锁死在网格； 2：怀疑手写 Collada 缺 `<normal>`、三角面绕序与 OGRE 背面剔除相反，补反向副本重测，仍不可见； 3：怀疑材质，自写 OGRE 脚本经 `<gazebo reference><material>` 引用，gzserver 当场断言崩溃（`rendering::Scene` 空指针，退出码 -6），加隐身引导相机后不再崩，板子仍不可见； 4：换格式自写 `board.obj`+`board.mtl`，仍不可见——两种格式同一现象，排除文件内容； 5：改用绝对路径前缀指向同一个 obj，板子立刻带棋盘格出现。
+
+- 根因：`package://` 被展开成 `model://<包名>/...`，而 Gazebo 的 `model://` 只在 `GAZEBO_MODEL_PATH` 下找模型根目录；自制资源包不在其中，文件解析失败，且 Gazebo 对网格解析失败**既不打日志也不画替代物，直接丢弃该 visual**。机械臂网格一直正常，是因为 `ur_description` 在标准路径里能被解析到。
+
+- 解法：两处网格路径统一写 `file://$(find ur5_vision_workcell)/meshes/board.obj`，由 xacro 展开成本机 install 绝对路径，换机器不写死用户名。另有一层坑：install 下资源是逐文件软链接，新增 obj/mtl 必须重跑一次资源包编译才会被链接，第一次换格式漏了这步，白验一轮。
+
+- 影响面：这块板是 W5 静态检测与 W6-W7 手眼标定的唯一靶标，不解决则后续所有视觉结果无从验证。更危险的是静默失败本身——日志、模型查询、坐标变换三处看全部正常，只有像素是空的。
+
+- 收获：日志干净不等于加载成功。Gazebo 对资源缺失有一大片静默区，排错必须先用已知能渲染的 primitive 做对照，把「几何没画」和「位置不对」切开，再二分。另外一次只改一个变量：先改格式又改路径时两个变量同时动，四轮下来仍不知道是谁的问题。
