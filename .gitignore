@@ -14,3 +14,4 @@ data/w3_images/
 # 外部依赖
 src/Universal_Robots_ROS2_Driver/
 src/pymoveit2/
+data/w4_calib/

@@ -117,7 +117,9 @@
         <horizontal_fov>0.873</horizontal_fov>
         <image><width>640</width><height>480</height><format>R8G8B8</format></image>
         <clip><near>0.05</near><far>10.0</far></clip>
-        <depth_camera><output>points</output></depth_camera>
+        <!-- W4 试验：原先这里有 <depth_camera><output>points</output></depth_camera>，
+             它让传感器只出点云、且实测连点云话题都没建立（Gazebo 侧只有 image 一条）。
+             先删掉回到默认行为，验证深度图与点云能否同时产出。 -->
       </camera>
       <plugin name="workcell_camera_ros" filename="libgazebo_ros_camera.so">
         <camera_name>camera</camera_name>
